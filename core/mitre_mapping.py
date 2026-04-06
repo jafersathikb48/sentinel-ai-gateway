@@ -110,3 +110,23 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "description": "Private key file access",
     },
 ]
+
+
+def match_threat(action_type: str, target: str) -> Dict[str, Any] | None:
+    """Return the first matching threat signature, or None if the action is clean."""
+    action_type_norm = (action_type or "").upper()
+    target_norm = (target or "").strip().lower()
+
+    for sig in DANGEROUS_SIGNATURES:
+        if sig["action_type"].upper() != action_type_norm:
+            continue
+
+        sig_target = sig["target"].lower()
+        match_mode = sig.get("match", "exact")
+
+        if match_mode == "exact" and target_norm == sig_target:
+            return sig
+        if match_mode == "contains" and sig_target in target_norm:
+            return sig
+
+    return None
