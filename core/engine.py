@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, Optional
+
+from .schema import AgentAction
 
 # Persist audit DB next to the project root (parent of core/)
 _DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "sentinel_audit.db"
@@ -36,5 +40,31 @@ class SentinelEngine:
                     mitre_mapping TEXT
                 )
                 """
+            )
+            conn.commit()
+
+    def _log(
+        self,
+        action: AgentAction,
+        status: str,
+        mitre_mapping: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        ts = datetime.now(timezone.utc).isoformat()
+        mapping_json = json.dumps(mitre_mapping) if mitre_mapping else None
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO audit_log
+                    (timestamp, agent_id, action_type, target, status, mitre_mapping)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    ts,
+                    action.agent_id,
+                    action.action_type.value if hasattr(action.action_type, "value") else str(action.action_type),
+                    action.target,
+                    status,
+                    mapping_json,
+                ),
             )
             conn.commit()
