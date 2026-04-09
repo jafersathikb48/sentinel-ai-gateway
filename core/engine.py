@@ -8,10 +8,20 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from .mitre_mapping import match_threat
 from .schema import AgentAction
 
 # Persist audit DB next to the project root (parent of core/)
 _DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "sentinel_audit.db"
+
+
+class SecurityViolationError(Exception):
+    """Raised when an AgentAction matches a known dangerous signature."""
+
+    def __init__(self, message: str, threat_intel: Dict[str, Any]):
+        super().__init__(message)
+        self.threat_intel = threat_intel
+        self.message = message
 
 
 class SentinelEngine:
@@ -68,3 +78,38 @@ class SentinelEngine:
                 ),
             )
             conn.commit()
+
+    def validate_action(self, action: AgentAction) -> Dict[str, Any]:
+        """
+        Validate an AgentAction.
+
+        Returns a success payload when allowed.
+        Raises SecurityViolationError when blocked (after logging BLOCKED).
+        """
+        threat = match_threat(
+            action.action_type.value if hasattr(action.action_type, "value") else str(action.action_type),
+            action.target,
+        )
+
+        if threat:
+            intel = {
+                "MITRE_ATLAS": threat["MITRE_ATLAS"],
+                "NIST_CSF": threat["NIST_CSF"],
+                "description": threat.get("description", "Security policy violation"),
+                "matched_target": threat["target"],
+                "action_type": threat["action_type"],
+            }
+            self._log(action, "BLOCKED", intel)
+            raise SecurityViolationError(
+                f"Action blocked: {intel['description']}",
+                threat_intel=intel,
+            )
+
+        self._log(action, "ALLOWED", None)
+        return {
+            "status": "ALLOWED",
+            "message": "Action passed Sentinel validation",
+            "agent_id": action.agent_id,
+            "action_type": action.action_type.value if hasattr(action.action_type, "value") else str(action.action_type),
+            "target": action.target,
+        }
