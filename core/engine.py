@@ -6,7 +6,7 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from .mitre_mapping import match_threat
 from .schema import AgentAction
@@ -112,4 +112,49 @@ class SentinelEngine:
             "agent_id": action.agent_id,
             "action_type": action.action_type.value if hasattr(action.action_type, "value") else str(action.action_type),
             "target": action.target,
+        }
+
+    def get_metrics(self, recent_limit: int = 10) -> Dict[str, Any]:
+        """Return aggregate metrics and the most recent audit rows."""
+        with self._connect() as conn:
+            total = conn.execute("SELECT COUNT(*) AS c FROM audit_log").fetchone()["c"]
+            blocked = conn.execute(
+                "SELECT COUNT(*) AS c FROM audit_log WHERE status = 'BLOCKED'"
+            ).fetchone()["c"]
+            rows = conn.execute(
+                """
+                SELECT id, timestamp, agent_id, action_type, target, status, mitre_mapping
+                FROM audit_log
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (recent_limit,),
+            ).fetchall()
+
+        recent: List[Dict[str, Any]] = []
+        for row in rows:
+            mapping = None
+            if row["mitre_mapping"]:
+                try:
+                    mapping = json.loads(row["mitre_mapping"])
+                except json.JSONDecodeError:
+                    mapping = {"raw": row["mitre_mapping"]}
+            recent.append(
+                {
+                    "id": row["id"],
+                    "timestamp": row["timestamp"],
+                    "agent_id": row["agent_id"],
+                    "action_type": row["action_type"],
+                    "target": row["target"],
+                    "status": row["status"],
+                    "mitre_mapping": mapping,
+                }
+            )
+
+        block_rate = round((blocked / total) * 100, 2) if total else 0.0
+        return {
+            "total_processed": total,
+            "total_blocked": blocked,
+            "block_rate_pct": block_rate,
+            "recent_logs": recent,
         }
