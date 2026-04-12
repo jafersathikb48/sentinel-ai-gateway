@@ -31,3 +31,9 @@ async def validate(action: AgentAction):
                 "threat_intel": exc.threat_intel,
             },
         ) from exc
+
+
+@app.get("/api/v1/metrics")
+async def metrics():
+    """Return aggregate counters and recent audit log entries."""
+    return engine.get_metrics(recent_limit=10)
