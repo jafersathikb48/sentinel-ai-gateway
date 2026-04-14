@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from core.engine import SecurityViolationError, SentinelEngine
 from core.schema import AgentAction
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 app = FastAPI(
     title="Sentinel AI Gateway",
@@ -14,6 +20,14 @@ app = FastAPI(
 )
 
 engine = SentinelEngine()
+
+
+@app.get("/")
+async def root():
+    index = STATIC_DIR / "index.html"
+    if not index.exists():
+        raise HTTPException(status_code=404, detail="Dashboard not found")
+    return FileResponse(index)
 
 
 @app.post("/api/v1/validate")
@@ -37,3 +51,7 @@ async def validate(action: AgentAction):
 async def metrics():
     """Return aggregate counters and recent audit log entries."""
     return engine.get_metrics(recent_limit=10)
+
+
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
