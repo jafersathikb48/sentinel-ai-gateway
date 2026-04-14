@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-[#09090b]">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinel AI Gateway — Hacker SOC Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="h-full min-h-screen bg-[#09090b] font-mono text-zinc-400 antialiased">
+  <div class="flex min-h-screen flex-col bg-[#09090b] font-mono">
+
+    <!-- Top Bar: Live Metrics -->
+    <header class="shrink-0 border-b border-zinc-800 bg-black px-4 py-3 sm:px-6 font-mono">
+      <div class="flex items-center gap-3 font-mono mb-3">
+        <span class="text-[#00ff00] text-sm tracking-widest font-mono">[SENTINEL_AI_GATEWAY]</span>
+        <span class="text-zinc-600 text-xs font-mono">SOC_TERMINAL_v1.0</span>
+      </div>
+      <div class="grid grid-cols-3 gap-3 font-mono">
+        <div class="rounded border border-zinc-800 bg-[#09090b] px-3 py-2 font-mono">
+          <div class="text-[10px] text-zinc-500 uppercase tracking-wider font-mono">Total Processed</div>
+          <div id="metric-total" class="text-[#00ff00] text-2xl font-bold tabular-nums font-mono drop-shadow-[0_0_8px_rgba(0,255,0,0.8)]">0</div>
+        </div>
+        <div class="rounded border border-zinc-800 bg-[#09090b] px-3 py-2 font-mono">
+          <div class="text-[10px] text-zinc-500 uppercase tracking-wider font-mono">Blocked Actions</div>
+          <div id="metric-blocked" class="text-[#ff003c] text-2xl font-bold tabular-nums font-mono drop-shadow-[0_0_8px_rgba(255,0,60,0.8)]">0</div>
+        </div>
+        <div class="rounded border border-zinc-800 bg-[#09090b] px-3 py-2 font-mono">
+          <div class="text-[10px] text-zinc-500 uppercase tracking-wider font-mono">Block Rate %</div>
+          <div id="metric-rate" class="text-[#ff003c] text-2xl font-bold tabular-nums font-mono drop-shadow-[0_0_8px_rgba(255,0,60,0.6)]">0%</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split Screen -->
+    <div class="flex-1 grid grid-cols-1 md:grid-cols-2 min-h-[420px] bg-[#09090b] font-mono">
+      <!-- Left: Code Input -->
+      <section class="flex flex-col border-r border-zinc-800 bg-[#09090b] p-4 font-mono min-h-[320px]">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono">
+          <h2 class="text-xs uppercase tracking-widest text-cyan-400 font-mono">&gt; AgentAction JSON Input_</h2>
+          <div class="flex items-center gap-2 font-mono">
+            <button
+              id="btn-send"
+              type="button"
+              class="inline-flex items-center gap-2 rounded bg-cyan-500 px-4 py-2 text-sm font-bold uppercase tracking-wider text-black font-mono hover:bg-cyan-400 transition-colors disabled:opacity-40"
+            >
+              Send to Gateway
+            </button>
+            <button
+              id="btn-refresh"
+              type="button"
+              class="rounded border border-zinc-700 bg-black px-3 py-2 text-xs uppercase tracking-wider text-zinc-500 font-mono hover:text-[#00ff00] hover:border-[#00ff00]/40 transition-colors"
+            >
+              Sync Audit
+            </button>
+          </div>
+        </div>
+        <div class="mb-2 flex flex-wrap items-center gap-2 font-mono">
+          <span class="text-[10px] uppercase tracking-wider text-zinc-600 font-mono">Quick-Load Presets</span>
+          <button
+            id="btn-preset-safe"
+            type="button"
+            class="rounded border border-[#00ff00]/40 bg-[#00ff00]/10 px-3 py-1.5 text-xs uppercase tracking-wider text-[#00ff00] font-mono hover:bg-[#00ff00]/20 transition-colors"
+          >
+            Load Safe Payload
+          </button>
+          <button
+            id="btn-preset-malicious"
+            type="button"
+            class="rounded border border-[#ff003c]/40 bg-[#ff003c]/10 px-3 py-1.5 text-xs uppercase tracking-wider text-[#ff003c] font-mono hover:bg-[#ff003c]/20 transition-colors"
+          >
+            Load Malicious Payload
+          </button>
+        </div>
+        <textarea
+          id="action-json"
+          rows="14"
+          class="w-full flex-1 min-h-[200px] resize-y rounded border border-zinc-800 bg-black p-4 text-sm text-cyan-300 leading-relaxed font-mono focus:outline-none focus:ring-1 focus:ring-cyan-500"
+          spellcheck="false"
+        >{
+  "agent_id": "agent-007",
+  "action_type": "READ",
+  "target": "/docs/public.txt",
+  "parameters": {}
+}</textarea>
+        <p id="status-line" class="mt-2 text-xs text-zinc-600 font-mono min-h-[1rem]"></p>
+      </section>
+
+      <!-- Right: Threat Intel -->
+      <section class="flex flex-col bg-black p-4 font-mono min-h-[280px]">
+        <div class="mb-3 flex items-center justify-between font-mono">
+          <h2 class="text-xs uppercase tracking-widest text-zinc-500 font-mono">&gt; Threat Intel Feed_</h2>
+          <span class="text-[10px] text-zinc-600 font-mono">LIVE</span>
+        </div>
+        <div
+          id="result-panel"
+          class="flex-1 flex items-center justify-center rounded border border-zinc-800 bg-[#09090b] p-6 font-mono min-h-[220px]"
+        >
+          <div class="text-center text-zinc-600 text-sm font-mono">
+            <p class="uppercase tracking-widest text-xs mb-2 font-mono">Awaiting transmission</p>
+            <p class="text-[#00ff00]/60 text-xs font-mono">ready <span class="cursor-blink text-[#00ff00]">█</span></p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom: Audit Terminal -->
+    <section class="shrink-0 border-t border-zinc-800 bg-black flex flex-col font-mono max-h-64">
+      <div class="flex items-center justify-between border-b border-zinc-800 px-4 py-1.5 bg-[#09090b] font-mono">
+        <h3 class="text-[11px] uppercase tracking-widest text-[#00ff00] font-mono">
+          audit_log@sentinel:~$ tail -n 10
+        </h3>
+        <span class="text-[10px] text-zinc-600 font-mono">streaming <span class="cursor-blink text-[#00ff00]">█</span></span>
+      </div>
+      <div class="overflow-auto px-3 py-2 bg-black font-mono max-h-52">
+        <table class="w-full text-xs font-mono bg-black">
+          <thead>
+            <tr class="text-zinc-600 text-left font-mono">
+              <th class="py-1 pr-3 font-normal font-mono">ID</th>
+              <th class="py-1 pr-3 font-normal font-mono">TIMESTAMP</th>
+              <th class="py-1 pr-3 font-normal font-mono">AGENT</th>
+              <th class="py-1 pr-3 font-normal font-mono">TYPE</th>
+              <th class="py-1 pr-3 font-normal font-mono">TARGET</th>
+              <th class="py-1 font-normal font-mono">STATUS</th>
+            </tr>
+          </thead>
+          <tbody id="audit-body" class="font-mono bg-black">
+            <tr>
+              <td colspan="6" class="py-6 text-center text-zinc-600 font-mono">
+                no entries <span class="cursor-blink text-[#00ff00]">█</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="mt-2 text-[#00ff00] text-xs font-mono">
+          sentinel&gt; <span class="cursor-blink">█</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+</body>
+</html>
