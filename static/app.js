@@ -2,6 +2,7 @@ const resultPanel = document.getElementById('result-panel');
 const auditBody = document.getElementById('audit-body');
 const statusLine = document.getElementById('status-line');
 const btnSend = document.getElementById('btn-send');
+const btnRefresh = document.getElementById('btn-refresh');
 const actionJson = document.getElementById('action-json');
 const btnPresetSafe = document.getElementById('btn-preset-safe');
 const btnPresetMalicious = document.getElementById('btn-preset-malicious');
@@ -81,6 +82,45 @@ function showBreach(detail) {
   setTimeout(() => resultPanel.classList.remove('glitch-active'), 500);
 }
 
+function renderAudit(logs) {
+  if (!logs || !logs.length) {
+    auditBody.innerHTML = `
+      <tr>
+        <td colspan="6" class="py-6 text-center text-zinc-600 font-mono">
+          no entries <span class="cursor-blink text-[#00ff00]">█</span>
+        </td>
+      </tr>`;
+    return;
+  }
+  auditBody.innerHTML = logs.map(row => {
+    const isBlocked = row.status === 'BLOCKED';
+    const color = isBlocked ? 'text-[#ff003c]' : 'text-[#00ff00]';
+    return `
+      <tr class="${color} hover:bg-zinc-900/80 font-mono">
+        <td class="py-1 pr-3 tabular-nums font-mono">${row.id}</td>
+        <td class="py-1 pr-3 whitespace-nowrap opacity-80 font-mono">${escapeHtml(row.timestamp || '')}</td>
+        <td class="py-1 pr-3 font-mono">${escapeHtml(row.agent_id || '')}</td>
+        <td class="py-1 pr-3 font-mono">${escapeHtml(row.action_type || '')}</td>
+        <td class="py-1 pr-3 max-w-[280px] truncate font-mono" title="${escapeHtml(row.target || '')}">${escapeHtml(row.target || '')}</td>
+        <td class="py-1 font-bold font-mono">${escapeHtml(row.status || '')}</td>
+      </tr>`;
+  }).join('');
+}
+
+async function refreshMetrics() {
+  try {
+    const res = await fetch('/api/v1/metrics');
+    if (!res.ok) throw new Error('metrics_failed');
+    const data = await res.json();
+    document.getElementById('metric-total').textContent = data.total_processed ?? 0;
+    document.getElementById('metric-blocked').textContent = data.total_blocked ?? 0;
+    document.getElementById('metric-rate').textContent = `${data.block_rate_pct ?? 0}%`;
+    renderAudit(data.recent_logs || []);
+  } catch (err) {
+    statusLine.textContent = 'sync_error';
+  }
+}
+
 async function sendToGateway() {
   const raw = document.getElementById('action-json').value;
   let payload;
@@ -122,6 +162,7 @@ async function sendToGateway() {
         </div>`;
       statusLine.textContent = `http_${res.status}`;
     }
+    await refreshMetrics();
   } catch (err) {
     statusLine.textContent = 'link_down';
     clearResultChrome();
@@ -133,5 +174,8 @@ async function sendToGateway() {
 }
 
 btnSend.addEventListener('click', sendToGateway);
+btnRefresh.addEventListener('click', refreshMetrics);
 btnPresetSafe.addEventListener('click', () => loadPreset(SAFE_PAYLOAD));
 btnPresetMalicious.addEventListener('click', () => loadPreset(MALICIOUS_PAYLOAD));
+refreshMetrics();
+setInterval(refreshMetrics, 15000);
