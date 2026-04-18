@@ -1,9 +1,14 @@
-"""Hardcoded MITRE ATLAS / NIST CSF 2.0 threat signatures for dangerous agent actions."""
+"""Threat signatures that map dangerous agent actions to MITRE ATLAS and NIST CSF 2.0 references.
 
-from typing import Any, Dict, List
+The table below is a static, hand-maintained reference. Each signature matches on
+action type plus target text (case-insensitive, exact or substring).
+"""
 
-# Each signature matches on action_type + target (case-insensitive substring or exact).
-# Framework tags follow MITRE ATLAS and NIST CSF 2.0 naming conventions.
+from __future__ import annotations
+
+import re
+from typing import Any, Dict, List, Optional
+
 DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
     {
         "action_type": "EXECUTE",
@@ -112,16 +117,24 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
 ]
 
 
-def match_threat(action_type: str, target: str) -> Dict[str, Any] | None:
+_WHITESPACE = re.compile(r"\s+")
+
+
+def _normalize(value: str) -> str:
+    """Lowercase, unify path separators, and collapse whitespace for comparison."""
+    return _WHITESPACE.sub(" ", (value or "").replace("\\", "/")).strip().lower()
+
+
+def match_threat(action_type: str, target: str) -> Optional[Dict[str, Any]]:
     """Return the first matching threat signature, or None if the action is clean."""
-    action_type_norm = (action_type or "").upper()
-    target_norm = (target or "").strip().lower()
+    action_type_norm = (action_type or "").strip().upper()
+    target_norm = _normalize(target)
 
     for sig in DANGEROUS_SIGNATURES:
         if sig["action_type"].upper() != action_type_norm:
             continue
 
-        sig_target = sig["target"].lower()
+        sig_target = _normalize(sig["target"])
         match_mode = sig.get("match", "exact")
 
         if match_mode == "exact" and target_norm == sig_target:
