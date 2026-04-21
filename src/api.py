@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -23,7 +23,7 @@ engine = SentinelEngine()
 
 
 @app.get("/")
-async def root():
+def root():
     index = STATIC_DIR / "index.html"
     if not index.exists():
         raise HTTPException(status_code=404, detail="Dashboard not found")
@@ -31,7 +31,7 @@ async def root():
 
 
 @app.post("/api/v1/validate")
-async def validate(action: AgentAction):
+def validate(action: AgentAction):
     """Validate an AgentAction. Returns 200 if safe, 403 with threat intel if blocked."""
     try:
         result = engine.validate_action(action)
@@ -48,9 +48,9 @@ async def validate(action: AgentAction):
 
 
 @app.get("/api/v1/metrics")
-async def metrics():
+def metrics(limit: int = Query(10, ge=1, le=100, description="Number of recent audit entries to return")):
     """Return aggregate counters and recent audit log entries."""
-    return engine.get_metrics(recent_limit=10)
+    return engine.get_metrics(recent_limit=limit)
 
 
 if STATIC_DIR.exists():
