@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -11,11 +12,20 @@ from fastapi.staticfiles import StaticFiles
 from core.engine import SecurityViolationError, SentinelEngine
 from core.schema import AgentAction
 
-STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+
+def resolve_static_dir() -> Path:
+    """Locate the dashboard assets, including inside a PyInstaller bundle."""
+    if getattr(sys, "frozen", False):
+        bundle_root = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+        return bundle_root / "static"
+    return Path(__file__).resolve().parent.parent / "static"
+
+
+STATIC_DIR = resolve_static_dir()
 
 app = FastAPI(
     title="Sentinel AI Gateway",
-    description="Enterprise security gateway for validating agent actions against MITRE ATLAS / NIST CSF 2.0",
+    description="Defensive gateway that validates AI agent actions against MITRE ATLAS / NIST CSF 2.0 threat signatures",
     version="1.0.0",
 )
 
@@ -34,8 +44,7 @@ def root():
 def validate(action: AgentAction):
     """Validate an AgentAction. Returns 200 if safe, 403 with threat intel if blocked."""
     try:
-        result = engine.validate_action(action)
-        return result
+        return engine.validate_action(action)
     except SecurityViolationError as exc:
         raise HTTPException(
             status_code=403,
@@ -53,5 +62,5 @@ def metrics(limit: int = Query(10, ge=1, le=100, description="Number of recent a
     return engine.get_metrics(recent_limit=limit)
 
 
-if STATIC_DIR.exists():
+if STATIC_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
