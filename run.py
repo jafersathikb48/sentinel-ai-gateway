@@ -2,65 +2,75 @@
 
 from __future__ import annotations
 
+import os
+import socket
 import sys
 import threading
 import time
 from pathlib import Path
 
-import uvicorn
-import webview
+# Windowed (no-console) builds have no stdout/stderr, which breaks log output.
+for _stream_name in ("stdout", "stderr"):
+    if getattr(sys, _stream_name) is None:
+        setattr(sys, _stream_name, open(os.devnull, "w"))
 
-# Ensure project root is on sys.path for `core` / `src` imports
+import uvicorn  # noqa: E402
+import webview  # noqa: E402
+
+# Ensure the project root is on sys.path for `core` / `src` imports
 ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from src.api import app  # noqa: E402
 
 HOST = "127.0.0.1"
 PORT = 8000
 URL = f"http://{HOST}:{PORT}"
 
 
-def start_server() -> None:
-    uvicorn.run(
-        "src.api:app",
-        host=HOST,
-        port=PORT,
-        log_level="info",
-        reload=False,
-    )
+def port_in_use(host: str, port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.5)
+        return sock.connect_ex((host, port)) == 0
 
 
-def wait_for_server(timeout: float = 30.0) -> bool:
-    import urllib.request
-
+def wait_for_server(server: uvicorn.Server, timeout: float = 30.0) -> bool:
     deadline = time.time() + timeout
     while time.time() < deadline:
-        try:
-            with urllib.request.urlopen(URL, timeout=1) as resp:
-                if resp.status == 200:
-                    return True
-        except Exception:
-            time.sleep(0.25)
+        if server.started:
+            return True
+        time.sleep(0.1)
     return False
 
 
 def main() -> None:
-    server_thread = threading.Thread(target=start_server, daemon=True)
-    server_thread.start()
-
-    if not wait_for_server():
-        print(f"Failed to start server at {URL}", file=sys.stderr)
+    if port_in_use(HOST, PORT):
+        print(f"Port {PORT} is already in use on {HOST}. Close the other application and retry.", file=sys.stderr)
         sys.exit(1)
 
-    print(f"Sentinel AI Gateway is built and running at {URL}")
-    window = webview.create_window(
+    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORT, log_level="info"))
+    server_thread = threading.Thread(target=server.run, daemon=True)
+    server_thread.start()
+
+    if not wait_for_server(server):
+        print(f"Failed to start server at {URL}", file=sys.stderr)
+        server.should_exit = True
+        sys.exit(1)
+
+    print(f"Sentinel AI Gateway is running at {URL}")
+    webview.create_window(
         "Sentinel AI Gateway",
         URL,
         width=1280,
         height=800,
         min_size=(960, 600),
     )
-    webview.start()
+    try:
+        webview.start()
+    finally:
+        server.should_exit = True
+        server_thread.join(timeout=5)
 
 
 if __name__ == "__main__":
