@@ -3,3 +3,8 @@ __pycache__/
 .pytest_cache/
 *.pyc
 *.db
+_internal/
+Setup.exe
+build/
+dist/
+*.spec
