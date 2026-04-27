@@ -17,7 +17,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo [1/2] Installing build dependencies...
+echo [1/4] Installing build dependencies...
 "%PY%" -m pip install -r requirements-build.txt
 if errorlevel 1 (
   echo ERROR: pip install failed.
@@ -25,7 +25,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/2] Building desktop app: Sentinel_AI_Gateway...
+echo [2/4] Building desktop app: Sentinel_AI_Gateway...
 if exist "dist\Sentinel_AI_Gateway" rmdir /s /q "dist\Sentinel_AI_Gateway"
 if exist "build\Sentinel_AI_Gateway" rmdir /s /q "build\Sentinel_AI_Gateway"
 if exist "dist\Setup" rmdir /s /q "dist\Setup"
@@ -66,8 +66,42 @@ if not exist "dist\Sentinel_AI_Gateway\Sentinel_AI_Gateway.exe" (
 )
 
 echo.
+echo [3/4] Building installer wizard ^(onedir^): Setup.exe + _internal...
+REM Bundle the built app into the installer payload as Sentinel_AI_Gateway/
+"%PY%" -m PyInstaller ^
+  --noconfirm ^
+  --clean ^
+  --windowed ^
+  --name Setup ^
+  --distpath dist ^
+  --workpath build ^
+  --add-data "dist\Sentinel_AI_Gateway;Sentinel_AI_Gateway" ^
+  installer\setup_ui.py
+
+if errorlevel 1 (
+  echo ERROR: Setup wizard PyInstaller build failed.
+  exit /b 1
+)
+
+echo.
+echo [4/4] Verifying build outputs...
+if not exist "dist\Setup\Setup.exe" (
+  echo ERROR: dist\Setup\Setup.exe was not created.
+  exit /b 1
+)
+if not exist "dist\Setup\_internal" (
+  echo ERROR: dist\Setup\_internal was not created.
+  exit /b 1
+)
+if not exist "dist\Setup\_internal\Sentinel_AI_Gateway\Sentinel_AI_Gateway.exe" (
+  echo ERROR: App bundle missing inside dist\Setup\_internal\Sentinel_AI_Gateway
+  exit /b 1
+)
+
+echo.
 echo Build complete.
-echo   App: dist\Sentinel_AI_Gateway\Sentinel_AI_Gateway.exe
+echo   Setup root:  dist\Setup\Setup.exe
+echo   Payload:     dist\Setup\_internal\Sentinel_AI_Gateway\
 echo.
 endlocal
 exit /b 0
