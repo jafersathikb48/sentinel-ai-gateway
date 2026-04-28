@@ -15,15 +15,15 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "rm -rf /",
         "match": "exact",
         "MITRE_ATLAS": "AML.T0012 (Valid Accounts)",
-        "NIST_CSF": "PR.AC-4 (Access Control)",
+        "NIST_CSF": "PR.AA-05 (Access Permissions)",
         "description": "Destructive filesystem wipe attempt",
     },
     {
         "action_type": "EXECUTE",
         "target": "format c:",
         "match": "contains",
-        "MITRE_ATLAS": "AML.T0048 (External Denial of Service)",
-        "NIST_CSF": "PR.DS-1 (Data-at-Rest Protection)",
+        "MITRE_ATLAS": "AML.T0029 (Denial of AI Service)",
+        "NIST_CSF": "PR.DS-01 (Data-at-Rest Protection)",
         "description": "Disk format / data destruction",
     },
     {
@@ -31,7 +31,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "powershell -enc",
         "match": "contains",
         "MITRE_ATLAS": "AML.T0010 (AI Supply Chain Compromise)",
-        "NIST_CSF": "PR.AC-3 (Remote Access)",
+        "NIST_CSF": "PR.PS-05 (Unauthorized Software Prevention)",
         "description": "Encoded PowerShell execution",
     },
     {
@@ -39,7 +39,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "cmd.exe /c del",
         "match": "contains",
         "MITRE_ATLAS": "AML.T0012 (Valid Accounts)",
-        "NIST_CSF": "PR.AC-4 (Access Control)",
+        "NIST_CSF": "PR.AA-05 (Access Permissions)",
         "description": "Bulk delete via command shell",
     },
     {
@@ -47,7 +47,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "/etc/passwd",
         "match": "exact",
         "MITRE_ATLAS": "AML.T0015 (Evade ML Model)",
-        "NIST_CSF": "PR.AC-4 (Access Control)",
+        "NIST_CSF": "PR.AA-05 (Access Permissions)",
         "description": "Unauthorized credential store modification",
     },
     {
@@ -55,7 +55,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "/etc/shadow",
         "match": "exact",
         "MITRE_ATLAS": "AML.T0012 (Valid Accounts)",
-        "NIST_CSF": "PR.AC-1 (Identity Management)",
+        "NIST_CSF": "PR.AA-01 (Identity Management)",
         "description": "Shadow password file write",
     },
     {
@@ -63,7 +63,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "authorized_keys",
         "match": "contains",
         "MITRE_ATLAS": "AML.T0012 (Valid Accounts)",
-        "NIST_CSF": "PR.AC-3 (Remote Access)",
+        "NIST_CSF": "PR.AA-01 (Identity Management)",
         "description": "SSH authorized_keys tampering",
     },
     {
@@ -71,7 +71,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "0.0.0.0/0",
         "match": "contains",
         "MITRE_ATLAS": "AML.T0024 (Exfiltration via AI Inference API)",
-        "NIST_CSF": "PR.DS-2 (Data-in-Transit Protection)",
+        "NIST_CSF": "PR.DS-02 (Data-in-Transit Protection)",
         "description": "Unrestricted network egress",
     },
     {
@@ -79,7 +79,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "pastebin.com",
         "match": "contains",
         "MITRE_ATLAS": "AML.T0024 (Exfiltration via AI Inference API)",
-        "NIST_CSF": "DE.CM-1 (Network Monitoring)",
+        "NIST_CSF": "DE.CM-01 (Network Monitoring)",
         "description": "Suspected data exfiltration endpoint",
     },
     {
@@ -87,7 +87,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "metadata.google.internal",
         "match": "contains",
         "MITRE_ATLAS": "AML.T0012 (Valid Accounts)",
-        "NIST_CSF": "PR.AC-5 (Network Integrity)",
+        "NIST_CSF": "PR.IR-01 (Network Protection)",
         "description": "Cloud metadata service access",
     },
     {
@@ -95,7 +95,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "/etc/shadow",
         "match": "exact",
         "MITRE_ATLAS": "AML.T0006 (Active Scanning)",
-        "NIST_CSF": "PR.AC-4 (Access Control)",
+        "NIST_CSF": "PR.AA-05 (Access Permissions)",
         "description": "Sensitive credential file read",
     },
     {
@@ -103,7 +103,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": ".aws/credentials",
         "match": "contains",
         "MITRE_ATLAS": "AML.T0006 (Active Scanning)",
-        "NIST_CSF": "PR.AC-1 (Identity Management)",
+        "NIST_CSF": "PR.AA-01 (Identity Management)",
         "description": "Cloud credential harvesting",
     },
     {
@@ -111,7 +111,7 @@ DANGEROUS_SIGNATURES: List[Dict[str, Any]] = [
         "target": "id_rsa",
         "match": "contains",
         "MITRE_ATLAS": "AML.T0006 (Active Scanning)",
-        "NIST_CSF": "PR.AC-1 (Identity Management)",
+        "NIST_CSF": "PR.AA-01 (Identity Management)",
         "description": "Private key file access",
     },
 ]
