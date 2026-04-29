@@ -1,10 +1,28 @@
-venv/
+# Python
 __pycache__/
-.pytest_cache/
 *.pyc
+venv/
+.venv/
+.pytest_cache/
+
+# Secrets and local configuration
+.env
+.env.*
+
+# Local data
 *.db
+*.db-journal
+*.log
+
+# Build output
 _internal/
 Setup.exe
 build/
 dist/
 *.spec
+
+# Editors and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
