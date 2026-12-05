@@ -33,17 +33,9 @@ The project ships as a FastAPI service, a browser dashboard, and an optional des
 | **Desktop launcher** | `run.py` starts the API on localhost and opens the dashboard in a PyWebView window. |
 | **Windows installer build** | `build_installer.bat` packages the desktop app and a Tkinter setup wizard with PyInstaller. |
 
-<!--
-SCREENSHOTS: add your own images to docs/images/, then remove the comment markers
-around this block. The dashboard has an action input panel, a threat intel feed,
-metrics and an audit table.
-
 ## Screenshots
 
-| Dashboard with audit log | A blocked action |
-|---|---|
-| <img src="docs/images/dashboard.png" alt="Sentinel dashboard showing metrics and the audit table"> | <img src="docs/images/blocked-action.png" alt="Dashboard showing a blocked EXECUTE action with MITRE ATLAS and NIST CSF references"> |
--->
+<img src="docs/images/dashboard.png" alt="Sentinel dashboard showing a blocked action, metrics and the audit table">
 
 ## Tech Stack
 
