@@ -205,7 +205,7 @@ Returns `total_processed`, `total_blocked`, `block_rate_pct` and `recent_logs` (
 | `READ` | `.aws/credentials` | contains | Cloud credential harvesting |
 | `READ` | `id_rsa` | contains | Private key file access |
 
-Signatures live in `core/mitre_mapping.py`. The MITRE ATLAS and NIST CSF 2.0 references are a static, hand-maintained mapping and should be reviewed against the current framework releases before being relied on.
+Signatures live in `core/mitre_mapping.py`. The MITRE ATLAS and NIST CSF 2.0 references are a static, hand-maintained mapping of indicative labels. Some are loose associations rather than exact technique matches, so verify them against the current framework releases before relying on them.
 
 ## Testing
 
