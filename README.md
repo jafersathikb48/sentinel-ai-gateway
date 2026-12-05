@@ -47,7 +47,7 @@ metrics and an audit table.
 
 ## Tech Stack
 
-| Area | Technology |
+| Area | Tools |
 |---|---|
 | Language | Python 3.10+ |
 | API | FastAPI, Uvicorn |
