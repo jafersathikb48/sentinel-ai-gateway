@@ -105,6 +105,8 @@ Activate the virtual environment (Windows):
 venv\Scripts\activate
 ```
 
+On macOS/Linux: `source venv/bin/activate`
+
 Install the dependencies:
 
 ```bash
