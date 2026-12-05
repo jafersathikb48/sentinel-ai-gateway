@@ -68,6 +68,8 @@ flowchart TD
   C --> E[(SQLite audit log)]
 ```
 
+### Project Structure
+
 ```text
 core/
   schema.py          AgentAction request model and ActionType enum
