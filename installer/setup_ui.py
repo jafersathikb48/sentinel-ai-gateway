@@ -8,6 +8,7 @@ PyInstaller build of the application.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import subprocess
@@ -78,10 +79,8 @@ class SentinelSetup(tk.Tk):
 
     def _build_style(self) -> None:
         style = ttk.Style(self)
-        try:
+        with contextlib.suppress(Exception):
             style.theme_use("clam")
-        except Exception:
-            pass
         style.configure(
             "Accent.Horizontal.TProgressbar",
             troughcolor=PANEL,
@@ -294,7 +293,15 @@ class SentinelSetup(tk.Tk):
             "$shortcut.Save()"
         )
         result = subprocess.run(
-            ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
+            [
+                "powershell",
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                script,
+            ],
             capture_output=True,
             text=True,
             creationflags=subprocess.CREATE_NO_WINDOW,
@@ -302,7 +309,9 @@ class SentinelSetup(tk.Tk):
         if result.returncode == 0:
             self.log_line("Desktop shortcut created.")
         else:
-            self.log_line(f"Warning: desktop shortcut failed: {result.stderr.strip() or result.returncode}")
+            self.log_line(
+                f"Warning: desktop shortcut failed: {result.stderr.strip() or result.returncode}"
+            )
 
     def _install_pipeline(self, create_shortcut: bool) -> None:
         self.set_status("Checking installer payload…")
@@ -345,11 +354,14 @@ class SentinelSetup(tk.Tk):
             try:
                 self._install_pipeline(create_shortcut)
             except Exception as exc:
+                # Python unbinds `exc` when the except block ends, so build the
+                # message now instead of referencing `exc` from the deferred callback.
+                error_message = f"Install failed:\n{exc}"
                 self.log_line(f"ERROR: {exc}")
                 self.set_status("Installation failed.")
                 self.after(
                     0,
-                    lambda: messagebox.showerror("Sentinel AI Gateway Setup", f"Install failed:\n{exc}"),
+                    lambda: messagebox.showerror("Sentinel AI Gateway Setup", error_message),
                 )
                 self.after(
                     0,
@@ -369,7 +381,8 @@ class SentinelSetup(tk.Tk):
                 self.cancel_btn.configure(state="disabled")
                 messagebox.showinfo(
                     "Sentinel AI Gateway Setup",
-                    "Installation complete!\n\nLaunch Sentinel AI Gateway from the Desktop shortcut or from the install folder.",
+                    "Installation complete!\n\nLaunch Sentinel AI Gateway from the Desktop "
+                    "shortcut or from the install folder.",
                 )
 
             self.after(0, finish_ui)
@@ -377,12 +390,11 @@ class SentinelSetup(tk.Tk):
         threading.Thread(target=worker, args=(create_shortcut,), daemon=True).start()
 
     def _on_cancel(self) -> None:
-        if self._installing:
-            if not messagebox.askyesno(
-                "Sentinel AI Gateway Setup",
-                "Installation is in progress. Exit anyway?",
-            ):
-                return
+        if self._installing and not messagebox.askyesno(
+            "Sentinel AI Gateway Setup",
+            "Installation is in progress. Exit anyway?",
+        ):
+            return
         self.destroy()
 
 

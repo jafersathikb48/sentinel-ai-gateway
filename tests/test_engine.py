@@ -50,7 +50,9 @@ class SentinelEngineTests(unittest.TestCase):
 
     def test_blocked_entry_stores_mapping(self):
         with self.assertRaises(SecurityViolationError):
-            self.engine.validate_action(make_action("READ", "/home/dev/.ssh/id_rsa", agent_id="agent-x"))
+            self.engine.validate_action(
+                make_action("READ", "/home/dev/.ssh/id_rsa", agent_id="agent-x")
+            )
 
         entry = self.engine.get_metrics()["recent_logs"][0]
         self.assertEqual(entry["status"], "BLOCKED")

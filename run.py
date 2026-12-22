@@ -12,7 +12,8 @@ from pathlib import Path
 # Windowed (no-console) builds have no stdout/stderr, which breaks log output.
 for _stream_name in ("stdout", "stderr"):
     if getattr(sys, _stream_name) is None:
-        setattr(sys, _stream_name, open(os.devnull, "w"))
+        # Kept open for the life of the process, so no context manager.
+        setattr(sys, _stream_name, open(os.devnull, "w"))  # noqa: SIM115
 
 import uvicorn  # noqa: E402
 import webview  # noqa: E402
@@ -46,7 +47,10 @@ def wait_for_server(server: uvicorn.Server, timeout: float = 30.0) -> bool:
 
 def main() -> None:
     if port_in_use(HOST, PORT):
-        print(f"Port {PORT} is already in use on {HOST}. Close the other application and retry.", file=sys.stderr)
+        print(
+            f"Port {PORT} is already in use on {HOST}. Close the other application and retry.",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORT, log_level="info"))

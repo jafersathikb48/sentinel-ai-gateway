@@ -6,10 +6,11 @@ import json
 import os
 import sqlite3
 import sys
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any
 
 from .mitre_mapping import match_threat
 from .schema import AgentAction
@@ -38,16 +39,16 @@ def default_db_path() -> Path:
 class SecurityViolationError(Exception):
     """Raised when an AgentAction matches a known dangerous signature."""
 
-    def __init__(self, message: str, threat_intel: Dict[str, Any]):
+    def __init__(self, message: str, threat_intel: dict[str, Any]):
         super().__init__(message)
         self.threat_intel = threat_intel
         self.message = message
 
 
 class SentinelEngine:
-    """Validates agent actions against MITRE ATLAS / NIST CSF signatures and audits all decisions."""
+    """Validate agent actions against threat signatures and audit every decision."""
 
-    def __init__(self, db_path: Optional[Path | str] = None):
+    def __init__(self, db_path: Path | str | None = None):
         self.db_path = Path(db_path) if db_path else default_db_path()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
@@ -84,7 +85,7 @@ class SentinelEngine:
         self,
         action: AgentAction,
         status: str,
-        mitre_mapping: Optional[Dict[str, Any]] = None,
+        mitre_mapping: dict[str, Any] | None = None,
     ) -> None:
         timestamp = datetime.now(timezone.utc).isoformat()
         mapping_json = json.dumps(mitre_mapping) if mitre_mapping else None
@@ -105,7 +106,7 @@ class SentinelEngine:
                 ),
             )
 
-    def validate_action(self, action: AgentAction) -> Dict[str, Any]:
+    def validate_action(self, action: AgentAction) -> dict[str, Any]:
         """
         Validate an AgentAction.
 
@@ -137,7 +138,7 @@ class SentinelEngine:
             "target": action.target,
         }
 
-    def get_metrics(self, recent_limit: int = 10) -> Dict[str, Any]:
+    def get_metrics(self, recent_limit: int = 10) -> dict[str, Any]:
         """Return aggregate metrics and the most recent audit rows."""
         limit = max(1, min(int(recent_limit), MAX_RECENT_LIMIT))
         with self._session() as conn:
@@ -162,7 +163,7 @@ class SentinelEngine:
         total = counts["total"]
         blocked = counts["blocked"]
 
-        recent: List[Dict[str, Any]] = []
+        recent: list[dict[str, Any]] = []
         for row in rows:
             mapping = None
             if row["mitre_mapping"]:

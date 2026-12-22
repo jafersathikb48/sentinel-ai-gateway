@@ -1,11 +1,11 @@
 """Sentinel AI Gateway core package."""
 
-from .schema import AgentAction, ActionType
-from .engine import SentinelEngine, SecurityViolationError
+from .engine import SecurityViolationError, SentinelEngine
+from .schema import ActionType, AgentAction
 
 __all__ = [
-    "AgentAction",
     "ActionType",
-    "SentinelEngine",
+    "AgentAction",
     "SecurityViolationError",
+    "SentinelEngine",
 ]

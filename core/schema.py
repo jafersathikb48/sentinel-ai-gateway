@@ -1,7 +1,7 @@
 """Pydantic models for agent actions validated by the Sentinel gateway."""
 
 from enum import Enum
-from typing import Any, Dict
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -36,4 +36,6 @@ class AgentAction(BaseModel):
         max_length=MAX_TARGET_LENGTH,
         description="Resource, path, command, or endpoint targeted",
     )
-    parameters: Dict[str, Any] = Field(default_factory=dict, description="Optional action parameters")
+    parameters: dict[str, Any] = Field(
+        default_factory=dict, description="Optional action parameters"
+    )
