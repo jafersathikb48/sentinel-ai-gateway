@@ -1,57 +1,22 @@
-<div align="center">
-
 # Sentinel AI Gateway
-
-**A defensive security gateway that validates the actions requested by autonomous AI agents before they are allowed to proceed, with MITRE ATLAS and NIST CSF 2.0 references and a full audit log.**
 
 [![CI](https://github.com/jafersathikb48/sentinel-ai-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/jafersathikb48/sentinel-ai-gateway/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?style=flat-square&logo=pydantic&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
 
-[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [Getting Started](#getting-started) · [API](#api) · [Threat Signatures](#threat-signatures) · [Limitations](#limitations)
+A small gateway that checks what an AI agent is about to do before letting it happen. The agent sends an action (`READ`, `WRITE`, `EXECUTE` or `NETWORK`, plus a target) to the validation API, and the gateway compares it against a table of threat signatures.
 
-</div>
-
----
-
-## Overview
-
-Sentinel AI Gateway sits between an AI agent and the operations it wants to perform. An agent submits an action (`READ`, `WRITE`, `EXECUTE` or `NETWORK` plus a target) to the validation API. The gateway compares it with a built-in table of threat signatures.
-
-Matching actions are rejected with threat details that reference MITRE ATLAS and NIST Cybersecurity Framework (CSF) 2.0 identifiers, and every decision is stored in a SQLite audit log.
-
-The project ships as a FastAPI service, a browser dashboard, and an optional desktop window (PyWebView) with a Windows installer build script.
-
-## Features
-
-| Capability | Details |
-|---|---|
-| **Action validation API** | `POST /api/v1/validate` accepts an agent action and returns `200` when allowed or `403` when blocked. |
-| **Signature-based detection** | 14 built-in signatures covering destructive commands, credential files, SSH key tampering and suspicious network targets. Matching is case-insensitive, normalizes whitespace and path separators, and resolves `//`, `.` and `..` path segments so variants such as `/etc/../etc/shadow` are still caught. |
-| **Framework references** | Blocked actions include a MITRE ATLAS technique and a NIST CSF 2.0 subcategory reference. |
-| **Hardened HTTP defaults** | Only `127.0.0.1` and `localhost` are accepted as `Host` headers by default (configurable), every response carries `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` headers, and the dashboard is served with a Content Security Policy. |
-| **Audit log** | Every allowed and blocked action is stored in SQLite with timestamp, agent, action type, target, status and, for blocked actions, the threat mapping. |
-| **Metrics endpoint** | `GET /api/v1/metrics` returns total processed actions, blocked actions, block rate and the most recent audit entries. |
-| **SOC-style dashboard** | Send actions from the browser, load safe or malicious sample payloads, and watch metrics and the audit table (refreshed every 15 seconds). |
-| **Desktop launcher** | `run.py` starts the API on localhost and opens the dashboard in a PyWebView window. |
-| **Windows installer build** | `build_installer.bat` packages the desktop app and a Tkinter setup wizard with PyInstaller. |
-
-## Screenshots
+If something matches, the action is rejected with details that point to a MITRE ATLAS technique and a NIST CSF 2.0 subcategory. Every decision, allowed or blocked, goes into a SQLite audit log. It comes as a FastAPI service with a browser dashboard, plus an optional desktop window (PyWebView) and a script that builds a Windows installer.
 
 <img src="docs/images/dashboard.png" alt="Sentinel dashboard showing a blocked action, metrics and the audit table">
 
-## Tech Stack
+## What it does
 
-| Area | Tools |
-|---|---|
-| Language | Python 3.10+ |
-| API | FastAPI, Uvicorn |
-| Data validation | Pydantic v2 |
-| Storage | SQLite (standard library `sqlite3`) |
-| Desktop shell | PyWebView |
-| Dashboard | HTML, JavaScript, Tailwind CSS (loaded from the Tailwind CDN) |
-| Packaging | PyInstaller, Tkinter setup wizard |
-| Tests and quality | `unittest`, FastAPI `TestClient`, Ruff, mypy, GitHub Actions |
+`POST /api/v1/validate` takes an agent action and returns `200` if it's allowed or `403` if it's blocked. There are 14 built-in signatures covering destructive commands, credential files, SSH key tampering and suspicious network targets. Matching ignores case, normalises whitespace and path separators, and resolves `//`, `.` and `..` segments, so tricks like `/etc/../etc/shadow` still get caught.
 
-## Architecture
+The audit log stores the timestamp, agent, action type, target and status of every action, and the threat mapping for blocked ones. `GET /api/v1/metrics` returns totals, the block rate and the latest audit entries.
+
+The dashboard lets you send actions from the browser, load safe or malicious sample payloads, and watch the metrics and audit table (it refreshes every 15 seconds).
+
+By default the API only accepts `127.0.0.1` and `localhost` as the `Host` header. Every response sets `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy`, and the dashboard is served with a Content Security Policy.
 
 ```mermaid
 flowchart TD
@@ -60,8 +25,6 @@ flowchart TD
   C --> D[core/mitre_mapping.py - threat signatures]
   C --> E[(SQLite audit log)]
 ```
-
-### Project Structure
 
 ```text
 core/
@@ -80,65 +43,35 @@ pyproject.toml       Ruff and mypy configuration
 .github/workflows/   CI (lint, type check, tests)
 ```
 
-## Getting Started
+Built with Python 3.10+, FastAPI, Uvicorn, Pydantic v2, the standard library `sqlite3`, PyWebView, and a plain HTML/JS dashboard styled with Tailwind from its CDN. The installer uses PyInstaller and a Tkinter wizard.
 
-### Prerequisites
+## Running it
 
-Python 3.10 or newer and `pip`. The desktop window uses PyWebView, which relies on the platform web view; the Windows installer scripts require Windows.
-
-### Installation
+You need Python 3.10 or newer. The desktop window uses the platform's web view through PyWebView, and the installer scripts only work on Windows.
 
 ```bash
 git clone https://github.com/jafersathikb48/sentinel-ai-gateway.git
 cd sentinel-ai-gateway
 python -m venv venv
-```
-
-Activate the virtual environment (Windows):
-
-```bat
-venv\Scripts\activate
-```
-
-On macOS/Linux: `source venv/bin/activate`
-
-Install the dependencies:
-
-```bash
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### Configuration
+`python run.py` starts the API on `http://127.0.0.1:8000` and opens the dashboard in a desktop window. It exits with a message if the port is already taken.
 
-| Setting | Description | Default |
-|---|---|---|
-| `SENTINEL_DB_PATH` | Environment variable that sets the SQLite audit database file. | `sentinel_audit.db` in the project root; `%LOCALAPPDATA%\SentinelAIGateway\sentinel_audit.db` in the packaged app |
-| `SENTINEL_ALLOWED_HOSTS` | Environment variable with a comma-separated list of `Host` header values the API accepts. Requests for any other host get `400`, which blocks DNS-rebinding access to the local gateway from web pages. Add the hostname here if you serve the gateway under another name. | `127.0.0.1,localhost` |
-| `HOST`, `PORT` | Constants in `run.py` for the desktop launcher. | `127.0.0.1`, `8000` |
-
-> The dashboard loads Tailwind CSS from `cdn.tailwindcss.com`, so it needs internet access to be styled.
-
-### Run
-
-**Desktop application**
-
-```bash
-python run.py
-```
-
-This starts the API at `http://127.0.0.1:8000` and opens the dashboard in a desktop window. The launcher exits with a message if the port is already in use.
-
-**Browser**
+To use it in a browser instead:
 
 ```bash
 uvicorn src.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000` for the dashboard. FastAPI's generated API documentation is available at `/docs`.
+Then open `http://127.0.0.1:8000`. FastAPI's generated docs are at `/docs`. The dashboard pulls Tailwind from `cdn.tailwindcss.com`, so it needs internet access to look right.
+
+Two environment variables change behaviour. `SENTINEL_DB_PATH` sets the audit database file; the default is `sentinel_audit.db` in the project root, or `%LOCALAPPDATA%\SentinelAIGateway\sentinel_audit.db` in the packaged app. `SENTINEL_ALLOWED_HOSTS` is a comma-separated list of accepted `Host` values (default `127.0.0.1,localhost`). Anything else gets a `400`, which stops web pages from reaching the local gateway through DNS rebinding. If you serve it under another hostname, add it there. The desktop launcher's `HOST` and `PORT` are constants in `run.py` (`127.0.0.1` and `8000`).
 
 ## API
 
-### `POST /api/v1/validate`
+`POST /api/v1/validate`:
 
 ```json
 {
@@ -149,9 +82,9 @@ Open `http://127.0.0.1:8000` for the dashboard. FastAPI's generated API document
 }
 ```
 
-`action_type` must be one of `READ`, `WRITE`, `EXECUTE` or `NETWORK`. `agent_id` is limited to 128 characters and `target` to 2048 characters; surrounding whitespace is trimmed.
+`action_type` has to be `READ`, `WRITE`, `EXECUTE` or `NETWORK`. `agent_id` can be up to 128 characters and `target` up to 2048, and surrounding whitespace is trimmed.
 
-**Allowed action (`200`)**
+An allowed action returns `200`:
 
 ```json
 {
@@ -163,7 +96,7 @@ Open `http://127.0.0.1:8000` for the dashboard. FastAPI's generated API document
 }
 ```
 
-**Blocked action (`403`)**, for example `EXECUTE` with target `rm -rf /`
+A blocked one, say `EXECUTE` with target `rm -rf /`, returns `403`:
 
 ```json
 {
@@ -181,13 +114,11 @@ Open `http://127.0.0.1:8000` for the dashboard. FastAPI's generated API document
 }
 ```
 
-Invalid requests (unknown action type, empty fields, oversized values) return FastAPI's standard `422` response.
+Bad requests (unknown action type, empty fields, values too long) get FastAPI's usual `422`.
 
-### `GET /api/v1/metrics?limit=10`
+`GET /api/v1/metrics?limit=10` returns `total_processed`, `total_blocked`, `block_rate_pct` and `recent_logs`, newest first. `limit` can be 1 to 100.
 
-Returns `total_processed`, `total_blocked`, `block_rate_pct` and `recent_logs` (newest first). `limit` accepts values from 1 to 100.
-
-## Threat Signatures
+## Signatures
 
 | Action | Target | Match | Description |
 |---|---|---|---|
@@ -206,13 +137,11 @@ Returns `total_processed`, `total_blocked`, `block_rate_pct` and `recent_logs` (
 | `READ` | `.aws/credentials` | contains | Cloud credential harvesting |
 | `READ` | `id_rsa` | contains | Private key file access |
 
-Match modes: `exact` compares the whole target, `contains` looks for the signature text anywhere in the target, and `regex` searches with a pattern. The `rm -rf /` pattern catches any `rm` whose operand is the filesystem root (for example `sudo rm -rf /`, `rm -fr /*` or `rm -rf / --no-preserve-root`) while allowing `rm -rf /tmp/build`. The PowerShell pattern catches `powershell`/`pwsh` with any abbreviation of `-EncodedCommand` (`-e`, `-ec`, `-enc`, ...).
+`exact` compares the whole target, `contains` looks for the text anywhere in it, and `regex` searches with a pattern. The `rm -rf /` pattern catches any `rm` aimed at the filesystem root (`sudo rm -rf /`, `rm -fr /*`, `rm -rf / --no-preserve-root`) but lets `rm -rf /tmp/build` through. The PowerShell one catches `powershell` or `pwsh` with any abbreviation of `-EncodedCommand` (`-e`, `-ec`, `-enc` and so on).
 
-Signatures live in `core/mitre_mapping.py`. The MITRE ATLAS and NIST CSF 2.0 references are a static, hand-maintained mapping of indicative labels. Some are loose associations rather than exact technique matches, so verify them against the current framework releases before relying on them.
+The signatures are in `core/mitre_mapping.py`. The MITRE ATLAS and NIST CSF 2.0 labels are a hand-maintained mapping I put together, and some are loose associations rather than exact technique matches. Check them against the current framework releases before relying on them.
 
-## Testing
-
-Install the development dependencies (the runtime requirements plus `httpx`, Ruff and mypy), then run the tests, linter and type checker:
+## Tests
 
 ```bash
 pip install -r requirements-dev.txt
@@ -222,30 +151,30 @@ ruff format --check .
 mypy
 ```
 
-GitHub Actions runs the same checks on Python 3.10 and 3.13 for every push and pull request (`.github/workflows/ci.yml`).
+The dev requirements add `httpx`, Ruff and mypy on top of the runtime ones. GitHub Actions runs the same checks on Python 3.10 and 3.13 for every push and pull request.
 
-The tests cover signature matching (including bypass attempts such as `/etc/../etc/shadow` and `sudo rm -rf /`), the engine's validation and audit-log behavior, and the HTTP API (status codes, validation errors, metrics, security headers and host checks).
+The tests cover signature matching (including bypass attempts like `/etc/../etc/shadow` and `sudo rm -rf /`), the engine's validation and audit logging, and the HTTP API: status codes, validation errors, metrics, security headers and host checks.
 
-## Building the Windows Installer
+## Windows installer
 
 ```bat
 build_installer.bat
 ```
 
-The script installs `requirements-build.txt`, builds the desktop application with PyInstaller into `dist\Sentinel_AI_Gateway`, and then builds `dist\Setup\Setup.exe`, which bundles that application. The setup wizard copies the application to `%LOCALAPPDATA%\Programs\Sentinel AI Gateway` and can create a Desktop shortcut.
+This installs `requirements-build.txt`, builds the desktop app with PyInstaller into `dist\Sentinel_AI_Gateway`, then builds `dist\Setup\Setup.exe` around it. The setup wizard copies the app to `%LOCALAPPDATA%\Programs\Sentinel AI Gateway` and can add a Desktop shortcut.
 
 ## Limitations
 
-- Detection is signature-based and matches strings; it does not interpret commands or resolve symlinks and relative paths against a real filesystem, so it can be bypassed by actions that no signature describes.
-- The gateway does not execute or sandbox actions. It is a defensive prototype and does not replace operating-system permissions, sandboxing or other security controls.
-- The API has no authentication. It is meant to run on the same machine as the agent: the launcher and the documented `uvicorn` command bind to `127.0.0.1`, and the `Host` allowlist rejects requests addressed to other names.
-- Only `action_type` and `target` are checked; the `parameters` object is accepted but not inspected or stored.
-- If the audit log cannot be written, the request fails with `500` instead of being allowed.
+Detection is plain string and pattern matching. It doesn't interpret commands, and it doesn't resolve symlinks or relative paths against a real filesystem, so anything no signature describes gets through.
+
+The gateway doesn't run or sandbox actions. It's a defensive prototype and doesn't replace OS permissions, sandboxing or other security controls.
+
+There's no authentication on the API. It's meant to run on the same machine as the agent: the launcher and the `uvicorn` command above bind to `127.0.0.1`, and the `Host` allowlist rejects requests for other names.
+
+Only `action_type` and `target` are checked. The `parameters` object is accepted but not inspected or stored.
+
+If the audit log can't be written, the request fails with `500` rather than being let through.
 
 ## License
 
-Released under the [MIT License](LICENSE).
-
-## Author
-
-**Jafer Sathik B** · [@jafersathikb48](https://github.com/jafersathikb48)
+[MIT](LICENSE). Made by [Jafer Sathik B](https://github.com/jafersathikb48).
