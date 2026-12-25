@@ -1,6 +1,6 @@
 # Sentinel AI Gateway
 
-[![CI](https://github.com/jafersathikb48/sentinel-ai-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/jafersathikb48/sentinel-ai-gateway/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?style=flat-square&logo=pydantic&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
+[![CI](https://img.shields.io/github/actions/workflow/status/jafersathikb48/sentinel-ai-gateway/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/jafersathikb48/sentinel-ai-gateway/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?style=flat-square&logo=pydantic&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
 
 A small gateway that checks what an AI agent is about to do before letting it happen. The agent sends an action (`READ`, `WRITE`, `EXECUTE` or `NETWORK`, plus a target) to the validation API, and the gateway compares it against a table of threat signatures.
 
@@ -17,6 +17,8 @@ The audit log stores the timestamp, agent, action type, target and status of eve
 The dashboard lets you send actions from the browser, load safe or malicious sample payloads, and watch the metrics and audit table (it refreshes every 15 seconds).
 
 By default the API only accepts `127.0.0.1` and `localhost` as the `Host` header. Every response sets `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy`, and the dashboard is served with a Content Security Policy.
+
+## How it works
 
 ```mermaid
 flowchart TD
